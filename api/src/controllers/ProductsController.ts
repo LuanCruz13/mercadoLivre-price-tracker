@@ -165,12 +165,20 @@ class ProductsController {
     try{
 
       const clientKey = request.headers['x-api-key'];
+      const authHeader = request.headers.authorization;
 
-      if (clientKey !== process.env.API_SECRET_KEY){
-        return response.status(401).json({
-          error: "Acesso não autorizado."
-        });
-      }
+      // Verifica se a req. veio local ou do cron job da vercel
+        //local
+        const isManualAuth = clientKey && clientKey === process.env.API_SECRET_KEY;
+
+        //prod - cron job
+        const isVercelAuth = authHeader && authHeader === `Bearer ${process.env.CRON_SECRET}`;
+        
+        if(!isManualAuth && !isVercelAuth){
+          return response.status(401).json({
+            error: "Acesso não autorizado."
+          });
+        }
       
       const products = await prisma.product.findMany();
 

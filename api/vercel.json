@@ -17,5 +17,10 @@
             "path": "/products/sync",
             "schedule": "42 21 * * *"
         }
-    ]
+    ],
+    "functions": {
+        "src/server.ts":{
+            "maxDuration": 60
+        }
+    }
 }
