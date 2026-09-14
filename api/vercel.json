@@ -3,7 +3,10 @@
     "builds": [
         {
             "src": "src/server.ts",
-            "use": "@vercel/node"
+            "use": "@vercel/node",
+            "config": {
+                "maxDuration": 60
+            }
         }
     ],
     "routes": [
@@ -17,10 +20,5 @@
             "path": "/products/sync",
             "schedule": "42 21 * * *"
         }
-    ],
-    "functions": {
-        "src/server.ts":{
-            "maxDuration": 60
-        }
-    }
+    ]
 }
