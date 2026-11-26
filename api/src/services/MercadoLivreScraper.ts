@@ -159,6 +159,8 @@ export class MercadoLivreScraper {
                         if (status === 403 || status === 401) {
                             const fallbackData = await this.fetchFrontendFallback(data.buy_box_winner.item_id, originalUrl);
                             realPrice = fallbackData.price;
+                        } else {
+                            console.warn(`⚠️ Falha ao consultar o item do Buy Box ${data.buy_box_winner.item_id} (status: ${status ?? 'sem resposta'}): ${e.message}`);
                         }
                     }
                 }
