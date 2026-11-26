@@ -148,7 +148,7 @@ export class MercadoLivreScraper {
                     }
                 }
 
-                let realPrice = 0;
+                let realPrice: number | null = 0;
                 
                 if (data.buy_box_winner?.item_id) {
                     try {
@@ -169,8 +169,13 @@ export class MercadoLivreScraper {
 
                 if (realPrice === 0 || !realPrice) {
                     console.log(`⚠️ Produto sem Buy Box acessível. Forçando Fallback de HTML...`);
-                    const fallbackData = await this.fetchFrontendFallback(entity.id, originalUrl);
-                    realPrice = fallbackData.price;
+                    try {
+                        const fallbackData = await this.fetchFrontendFallback(entity.id, originalUrl);
+                        realPrice = fallbackData.price;
+                    } catch (fallbackError: any) {
+                        console.warn(`⚠️ Preço indisponível para ${entity.id}: ${fallbackError.message}`);
+                        realPrice = null;
+                    }
                 }
 
                 return {

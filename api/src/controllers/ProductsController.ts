@@ -39,6 +39,15 @@ class ProductsController {
           },
         });
 
+        //sem preço (block do ML): o produto é cadastrado e o preço vem numa próxima sinc.
+        if (scrapedData.price == null){
+          return response.status(201).json({
+            product,
+            latestPrice: null,
+            warning: "Produto cadastrado sem preço: o Mercado Livre bloqueou a coleta. O preço será buscado na próxima sincronização.",
+          });
+        }
+
         const priceLog = await prisma.priceLog.create({
           data: {
             price: scrapedData.price,
@@ -185,7 +194,7 @@ class ProductsController {
       if (products.length === 0){
         return response.status(200).json({ message: "Nenhum produto para sincronizar."});
       }
-      
+
       let updatedCount = 0;
       const failures: { productId: string; status: number; message: string }[] = [];
 
@@ -194,6 +203,12 @@ class ProductsController {
         try{
 
           const scrapedData = await MercadoLivreScraper.scrape(product.permalink);
+
+          if (scrapedData.price == null){
+            const noPriceError: any = new Error("Preço indisponível: o Mercado Livre bloqueou a coleta.");
+            noPriceError.status = 503;
+            throw noPriceError;
+          }
           
           await prisma.priceLog.create({
             data: {
