@@ -74,6 +74,18 @@ export class MercadoLivreScraper {
         
         const html = response.data;
 
+        //detecção da página anti-bot do ML(vem com http 200, mas sem dados do produto)
+        const isBlockedPage =
+        /bot-interceptor|account-verification/i.test(html) ||
+        /<meta\s+property="og:title"\s+content="Mercado Livre"/i.test(html);
+
+        if (isBlockedPage) {
+            console.error(`🚫 Mercado Livre bloqueou o acesso (página anti-bot). URL: ${targetUrl}`);
+            const blockedError: any = new Error('O Mercado Livre bloqueou a coleta de preço (proteção anti-bot). Tente novamente mais tarde.');
+            blockedError.status = 503;
+            throw blockedError;
+        } 
+
         const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i);
         const imageMatch = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i);
         
