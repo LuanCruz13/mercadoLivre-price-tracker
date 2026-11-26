@@ -208,6 +208,12 @@ export class MercadoLivreScraper {
             }
             
         } catch (error: any) {
+
+            // Erros criados por nós com status definido (ex.: 503 do bloqueio anti-bot) seguem intactos
+            if (!error.isAxiosError && error.status) {
+                throw error;
+            }
+
             const status = error.response?.status;
             
             if (status === 404) {
