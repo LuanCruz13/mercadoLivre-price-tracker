@@ -185,9 +185,10 @@ class ProductsController {
       if (products.length === 0){
         return response.status(200).json({ message: "Nenhum produto para sincronizar."});
       }
-
+      
       let updatedCount = 0;
-      let failedCount = 0;
+      const failures: { productId: string; status: number; message: string }[] = [];
+
 
       for (const product of products){
         try{
@@ -203,19 +204,31 @@ class ProductsController {
 
           updatedCount++;
 
-        } catch (error){
-            console.error(`Falha ao sincronizar o produto ID ${product.id}: `, error);
-            failedCount++;
+        } catch (error: any){
+          console.error(`Falha ao sincronizar o produto ID ${product.id}: ${error.message}`);
+          failures.push({
+            productId: product.id,
+            status: error.status || 500,
+            message: error.message || "Erro desconhecido",
+          });
         }
       }
 
+      const resume = { total: products.length, updated: updatedCount, failed: failures.length };
+
+      //Nenhum produto atualizado: a sincronização falhou de fato (o cron da Vercel registra como erro)
+      if (updatedCount === 0){
+        return response.status(502).json({
+          message: "Sincronização falhou: nenhum produto foi atualizado.",
+          resume,
+          failures,
+        });
+      }
+
       return response.status(200).json({
-        message: "Sincronização concluída com sucesso. ",
-        resume: {
-          total: products.length,
-          updated: updatedCount,
-          failed: failedCount
-        }
+        message: failures.length > 0 ? "Sincronização concluída com falhas." : "Sincronização concluída com sucesso.",
+        resume,
+        failures,
       });
 
     } catch (error) {
