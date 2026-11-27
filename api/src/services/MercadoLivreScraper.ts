@@ -183,7 +183,7 @@ export class MercadoLivreScraper {
                     title: data.name,
                     price: realPrice,
                     thumbnail: data.pictures?.[0]?.url || '',
-                    permalink: data.permalink || originalUrl 
+                    permalink: data.permalink || originalUrl.split('#')[0].split('?')[0] 
                 };
             }
 
