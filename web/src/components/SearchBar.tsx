@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Link as LinkIcon, Loader2, AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
+import { Search, Link as LinkIcon, AlertCircle } from "lucide-react";
 import { api } from "@/services/api";
+import axios from "axios";
 
 interface SearchBarProps{
     onProductTracked: () => void;
@@ -14,14 +15,14 @@ export function SearchBar({ onProductTracked }: SearchBarProps){
     const [url, setUrl] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
-    //sync
+    const [notice, setNotice] = useState<string | null>(null)
    
 
 
     const handleTrack = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setNotice(null);
 
         let finalUrl = url.trim()
 
@@ -46,18 +47,32 @@ export function SearchBar({ onProductTracked }: SearchBarProps){
         try {
             setIsLoading(true);
 
-            await api.post("/products", { url: finalUrl }, {
+            const response = await api.post("/products", { url: finalUrl }, {
                 headers: {
                     'x-api-key': process.env.NEXT_PUBLIC_API_SECRET_KEY
                 }
             });
 
             setUrl("");
+            //produto cadastrado sem preço (block do ML): avisa o usuário em vez de silenciar
+            if(response.data?.warning){
+                setNotice(response.data.warning);
+            }
+
+
             onProductTracked();
 
           } catch (error) {
             console.error("Erro ao rastrear produto:", error);
-            setError("Ocorreu um erro ao rastrear. Verifique o link e tente novamente.");
+
+            //para erros conhecidos -> link inválido, anuncio removido, block do ML: mostra a mensagem da API
+            //erros 500 -> continuam a mesma mensagem genérica, para evitar expor detalhes.~
+            const status = axios.isAxiosError(error) ? error.response?.status: undefined;
+            const apiMessage = axios.isAxiosError(error) ? error.response?.data?.message: undefined;
+            const isKnownError = status === 400 || status === 404 || status === 503;
+
+
+            setError(isKnownError && apiMessage ? apiMessage : "Ocorreu um erro ao rastrear. Verifique o link e tente novamente.");
           } finally {
             setIsLoading(false);
         }
@@ -88,6 +103,7 @@ export function SearchBar({ onProductTracked }: SearchBarProps){
                     onChange={(e) => {
                         setUrl(e.target.value);
                         if(error) setError(null);
+                        if(notice) setNotice(null);
                     }}
                     disabled={isLoading}
                     placeholder="https://produto.mercadolivre.com.br/..."
@@ -121,6 +137,16 @@ export function SearchBar({ onProductTracked }: SearchBarProps){
                     {error}
               </div>
             )}
+
+            {/* NOTICE MESSAGE (cadastro sem preço) */}
+            {notice && (
+                <div className="max-w-2xl mx-auto mt-3 text-amber-600 text-sm flex items-center justify-center gap-2 font-medium transition-all">
+                    <AlertCircle size={16} />
+                    {notice}
+                </div>
+            )}
+
+
         </section>
     );
 }
